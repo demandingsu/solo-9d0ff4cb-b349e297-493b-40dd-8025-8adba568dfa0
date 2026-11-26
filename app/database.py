@@ -87,8 +87,29 @@ def init_db(db_path=None) -> None:
 
 @contextmanager
 def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    """显式事务：正常结束提交，抛异常则回滚。"""
+    """显式写事务：正常结束提交，抛异常则回滚。
+
+    使用 BEGIN IMMEDIATE 在进入时即取得写锁，保证“读当前色版 -> 比较 ->
+    换号/清签 -> 写回”这一段相对其他整稿提交串行。重算（可能较慢）必须放在
+    本事务之外，避免占着写锁阻塞同稿的其他改稿与签样。
+    """
     conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+    except Exception:
+        conn.rollback()
+        raise
+    else:
+        conn.commit()
+
+
+@contextmanager
+def read_transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """一致性快照读事务（DEFERRED）：读完即释放，不包任何重算/网络操作。
+
+    用于在“开始重算时”一次性读到互相对应的上一稿图层与色部位图。
+    """
+    conn.execute("BEGIN DEFERRED")
     try:
         yield conn
     except Exception:

@@ -69,3 +69,34 @@ class ManuscriptOut(BaseModel):
     created_at: str
     current_revision_seq: int
     plates: list[PlateOut]
+
+
+class SignatureStatusOut(BaseModel):
+    """某色签样状态（GET 查询用）。"""
+
+    manuscript_id: int
+    color: Color
+    current_version: int
+    signed: bool
+    version: Optional[int] = None
+    inspector: Optional[str] = None
+    signed_at: Optional[str] = None
+
+
+class StoredRectangleOut(BaseModel):
+    layer: int
+    color: Color
+    x: int
+    y: int
+    w: int
+    h: int
+
+
+class RevisionDetailOut(BaseModel):
+    """一次整稿提交及其完整图层留痕。"""
+
+    revision_id: int
+    seq: int
+    note: Optional[str] = None
+    created_at: str
+    rectangles: list[StoredRectangleOut]
